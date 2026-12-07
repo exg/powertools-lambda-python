@@ -16,7 +16,7 @@ OutputT = TypeVar("OutputT")
 
 
 class _EventSourceDecorator(Protocol):
-    """Type of `event_source`, as `lambda_handler_decorator` returns an untyped `Callable`."""
+    """Type of `event_source`, as the handler event type changes from `dict` to the data class."""
 
     def __call__(
         self,

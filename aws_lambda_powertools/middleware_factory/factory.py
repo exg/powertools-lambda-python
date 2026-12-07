@@ -4,7 +4,7 @@ import functools
 import inspect
 import logging
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, overload
 
 from aws_lambda_powertools.middleware_factory.exceptions import MiddlewareInvalidArgumentError
 from aws_lambda_powertools.shared import constants
@@ -16,9 +16,41 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from aws_lambda_powertools.shared.types import AnyCallableT
 
-# Maintenance: we can't yet provide an accurate return type without ParamSpec etc. see #1066
-def lambda_handler_decorator(decorator: Callable | None = None, trace_execution: bool | None = None) -> Callable:
+
+class _HandlerMiddleware(Protocol):
+    """Type of a middleware created by `lambda_handler_decorator`.
+
+    Decorating a handler returns a callable of the same type, so the handler keeps its signature.
+    Middleware keyword arguments can't be checked against the middleware signature, so they are typed as `Any`.
+    """
+
+    @overload
+    def __call__(self, func: AnyCallableT, **kwargs: Any) -> AnyCallableT: ...
+
+    @overload
+    def __call__(self, func: None = None, **kwargs: Any) -> Callable[[AnyCallableT], AnyCallableT]: ...
+
+
+@overload
+def lambda_handler_decorator(
+    decorator: Callable[..., Any],
+    trace_execution: bool | None = None,
+) -> _HandlerMiddleware: ...
+
+
+@overload
+def lambda_handler_decorator(
+    decorator: None = None,
+    trace_execution: bool | None = None,
+) -> Callable[[Callable[..., Any]], _HandlerMiddleware]: ...
+
+
+def lambda_handler_decorator(
+    decorator: Callable[..., Any] | None = None,
+    trace_execution: bool | None = None,
+) -> _HandlerMiddleware | Callable[[Callable[..., Any]], _HandlerMiddleware]:
     """Decorator factory for decorating Lambda handlers.
 
     You can use lambda_handler_decorator to create your own middlewares,

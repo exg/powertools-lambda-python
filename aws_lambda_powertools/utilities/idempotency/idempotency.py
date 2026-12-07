@@ -49,7 +49,7 @@ class _IdempotentHandlerDecorator(Protocol):
 
 
 class _IdempotentDecorator(Protocol):
-    """Type of `idempotent`, as `lambda_handler_decorator` returns an untyped `Callable`."""
+    """Type of `idempotent`, as it accepts only its own options and returns replayed responses as `Any`."""
 
     def __call__(
         self,
